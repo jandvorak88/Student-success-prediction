@@ -6,6 +6,11 @@ class DataPreprocessor:
     def __init__(self, target_column):           # Konstruktor - uloží název cílového sloupce
         self.target_column = target_column
 
+        self.categorical_columns = [                   # Seznam kategoriálních proměnných pro One-Hot Encoding                  
+                "Marital status",
+                "Application mode",
+                "Course"]
+
     def split_features_target(self, data):          # Oddělí vstupní proměnné X od cílové proměnné y
         X = data.drop(columns=[self.target_column])
         y = data[self.target_column]
@@ -20,6 +25,7 @@ class DataPreprocessor:
             stratify=y)                  # Zachování poměru jednotlivých tříd
 
     def fit_encoder(self, X_train):              # Vytvoří a naučí encoder na trénovacích datech
+        
         encoder = OneHotEncoder(handle_unknown="ignore")
-        encoder.fit(X_train[["Marital status"]])
+        encoder.fit(X_train[self.categorical_columns])
         return encoder
