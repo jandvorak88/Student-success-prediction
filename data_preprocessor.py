@@ -1,31 +1,51 @@
+# Import externích knihoven
 from sklearn.model_selection import train_test_split
-from sklearn.preprocessing import OneHotEncoder
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+
 
 # Třída pro přípravu dat před trénováním modelu
 class DataPreprocessor:
-    def __init__(self, target_column):           # Konstruktor - uloží název cílového sloupce
+     # Konstruktor - uloží název cílového sloupce
+    def __init__(self, target_column):          
         self.target_column = target_column
 
-        self.categorical_columns = [                   # Seznam kategoriálních proměnných pro One-Hot Encoding                  
+         # Seznam kategoriálních proměnných pro One-Hot Encoding
+        self.categorical_columns = [                                    
                 "Marital status",
                 "Application mode",
-                "Course"]
-
-    def split_features_target(self, data):          # Oddělí vstupní proměnné X od cílové proměnné y
+                "Course",
+                "Previous qualification",
+                "Nacionality",
+                "Mother's qualification",
+                "Father's qualification",
+                "Mother's occupation",
+                "Father's occupation"
+            ]
+        
+    # Oddělí vstupní proměnné X od cílové proměnné y
+    def split_features_target(self, data):          
         X = data.drop(columns=[self.target_column])
         y = data[self.target_column]
 
         return X,y
 
-    def split_train_test(self, X, y):            # Rozdělí data na 80 % trénovacích a 20 % testovacích
+    # Rozdělí dat na 80 % trénovacích a 20 % testovacích
+    def split_train_test(self, X, y):            
         return train_test_split(
             X, y, 
             test_size=0.2,               # 20 % dat na testování
             random_state=42,             # Stejné náhodné rozdělení při každém spuštění
             stratify=y)                  # Zachování poměru jednotlivých tříd
 
-    def fit_encoder(self, X_train):              # Vytvoří a naučí encoder na trénovacích datech
+    # Vytvoří a naučí encoder na trénovacích datech
+    def fit_encoder(self, X_train):              
         
         encoder = OneHotEncoder(handle_unknown="ignore")
         encoder.fit(X_train[self.categorical_columns])
         return encoder
+
+    # Příprava standardizace číselných proměnných
+    def fit_scaler(self, X_train):
+        scaler = StandardScaler()
+        scaler.fit(X_train)
+        return scaler

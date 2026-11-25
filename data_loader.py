@@ -1,3 +1,4 @@
+# Import externích knihoven
 import pandas as pd
 
 # Třída pro načítání dat ze souboru CSV
