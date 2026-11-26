@@ -22,6 +22,29 @@ class DataPreprocessor:
                 "Father's occupation"
             ]
         
+        # Seznam číselných proměnných pro standardizaci
+        self.numerical_columns = [
+                "Application order",
+                "Previous qualification (grade)",
+                "Admission grade",
+                "Age at enrollment",
+                "Curricular units 1st sem (credited)",
+                "Curricular units 1st sem (enrolled)",
+                "Curricular units 1st sem (evaluations)",
+                "Curricular units 1st sem (approved)",
+                "Curricular units 1st sem (grade)",
+                "Curricular units 1st sem (without evaluations)",
+                "Curricular units 2nd sem (credited)",
+                "Curricular units 2nd sem (enrolled)",
+                "Curricular units 2nd sem (evaluations)",
+                "Curricular units 2nd sem (approved)",
+                "Curricular units 2nd sem (grade)",
+                "Curricular units 2nd sem (without evaluations)",
+                "Unemployment rate",
+                "Inflation rate",
+                "GDP"
+            ]
+        
     # Oddělí vstupní proměnné X od cílové proměnné y
     def split_features_target(self, data):          
         X = data.drop(columns=[self.target_column])
@@ -46,6 +69,7 @@ class DataPreprocessor:
 
     # Příprava standardizace číselných proměnných
     def fit_scaler(self, X_train):
+
         scaler = StandardScaler()
-        scaler.fit(X_train)
+        scaler.fit(X_train[self.numerical_columns])
         return scaler

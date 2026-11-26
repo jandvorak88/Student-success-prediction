@@ -22,7 +22,7 @@ def main():
     X_train, X_test, y_train, y_test = preprocessor.split_train_test(X, y)      
 
     
-# === 3. ONE-HOT ENCODING ===
+# === 3. KÓDOVÁNÍ KATEGORIÁLNÍCH PROMĚNNÝCH (ONE-HOT ENCODING) ===
     # Naučení encoderu na trénovacích datech
     encoder = preprocessor.fit_encoder(X_train)                  
     
@@ -30,21 +30,37 @@ def main():
     X_train_encoded = encoder.transform(X_train[preprocessor.categorical_columns])
     X_test_encoded = encoder.transform(X_test[preprocessor.categorical_columns])
 
-# === 4. PŘÍPRAVA ZBÝVAJÍCÍCH PROMĚNNÝCH ===
-    # Výběr názvů sloupců, které nebyly zakódovány
-    remaining_columns = X_train.columns.drop(preprocessor.categorical_columns)
+# === 4. STANDARDIZACE ČÍSELNÝCH PROMĚNNÝCH ===
+    # Příprava standardizace na trénovacích datech
+    scaler = preprocessor.fit_scaler(X_train)
 
-    # Výběr zbývajících vstupních proměnných
-    X_train_remaining = X_train[remaining_columns]
-    X_test_remaining = X_test[remaining_columns]
+    # Standardizace číselných proměnných
+    X_train_scaled = scaler.transform(X_train[preprocessor.numerical_columns])
+    X_test_scaled = scaler.transform(X_test[preprocessor.numerical_columns])
 
-# === 5. SPOJENÍ VSTUPNÍCH DAT ===
+# === 5. PŘÍPRAVA BINÁRNÍCH PROMĚNNÝCH ===
+    # Vyloučení kategoriálních a číselných sloupců
+    binary_columns = X_train.columns.drop(
+        preprocessor.categorical_columns + preprocessor.numerical_columns)
 
-    # Spojení zakódovaných a zbývajících vstupních proměnných
-    X_train_final = hstack([X_train_encoded, X_train_remaining])
-    X_test_final = hstack([X_test_encoded, X_test_remaining])    
+    # Výběr binárních proměnných
+    X_train_binary = X_train[binary_columns]
+    X_test_binary = X_test[binary_columns]
 
-# === 6. KONTROLNÍ VÝPISY ===
+# === 6. SPOJENÍ VSTUPNÍCH DAT ===
+    # Spojení zakódovaných, standardizovaných a binárních proměnných
+    X_train_final = hstack([
+        X_train_encoded, 
+        X_train_scaled, 
+        X_train_binary
+        ])
+    X_test_final = hstack([
+        X_test_encoded, 
+        X_test_scaled, 
+        X_test_binary
+        ])    
+
+# === 7. KONTROLNÍ VÝPISY ===
 
     #print("Počet studentů:", len(studenti))
     #print("Počet sloupců:", len(studenti.columns))
@@ -101,6 +117,23 @@ def main():
 
     print("Finální trénovací data:", X_train_final.shape)
     print("Finální testovací data:", X_test_final.shape)
+
+    print("Standardizovaná trénovací data:", X_train_scaled.shape)
+    print("Standardizovaná testovací data:", X_test_scaled.shape)
+
+    print("Binární proměnné:", len(binary_columns))
+
+    # Kontrola hodnot binárních proměnných
+    print(X_train_binary.isin([0, 1]).all())
+    print(X_test_binary.isin([0, 1]).all())
+
+    # Kontrola standardizace trénovacích dat
+    print(X_train_scaled.mean(axis=0).round(6))
+    print(X_train_scaled.std(axis=0).round(6))
+
+    # Porovnání hodnoty před standardizací a po ní
+    print("Původní věk:", X_train["Age at enrollment"].iloc[0])
+    print("Standardizovaný věk:", X_train_scaled[0, 3])
 
 # Spuštění hlavní funkce při přímém spuštění souboru
 if __name__ == "__main__":
