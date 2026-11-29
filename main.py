@@ -1,9 +1,11 @@
 # Import externích knihoven
 import pandas as pd
+from sklearn.metrics import accuracy_score
 
 # Import vlastních tříd
 from data_loader import DataLoader
 from data_preprocessor import DataPreprocessor
+from decision_tree_model import DecisionTreeModel
 
 def main():
 # === 1. NAČTENÍ DAT ===
@@ -29,7 +31,18 @@ def main():
     X_train_final = preprocessor.transform(X_train)
     X_test_final = preprocessor.transform(X_test)
 
-# === 5. KONTROLNÍ VÝPISY ===
+# === 5. TRÉNOVÁNÍ MODELU ===
+    # Vytvoření instance modelu rozhodovacího stromu
+    model = DecisionTreeModel()
+
+    # Trénování modelu na předzpracovaných datech
+    model.train(X_train_final, y_train)
+
+# === 6. PREDIKCE VÝSLEDKŮ STUDIA ===
+    # Predikce výsledků na testovacích datech
+    predictions = model.predict(X_test_final)
+    
+# === 7. KONTROLNÍ VÝPISY ===
 
     #print("Počet studentů:", len(studenti))
     #print("Počet sloupců:", len(studenti.columns))
@@ -72,6 +85,19 @@ def main():
 
     print("Finální trénovací data:", X_train_final.shape)
     print("Finální testovací data:", X_test_final.shape)
+
+    # Výpis prvních deseti předpovězených výsledků
+    print("Predikce:", predictions[:10])
+
+    # Výpis prvních deseti skutečných výsledků
+    print("Skutečnost:", y_test.iloc[:10].to_numpy())
+
+    # Výpočet celkové úspěšnosti modelu
+    accuracy = accuracy_score(y_test, predictions)
+
+    # Výpis úspěšnosti v procentech
+    print(f"Úspěšnost modelu: {accuracy:.2%}")
+
 
 # Spuštění hlavní funkce při přímém spuštění souboru
 if __name__ == "__main__":
