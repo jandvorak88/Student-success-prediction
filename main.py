@@ -6,6 +6,7 @@ from sklearn.metrics import accuracy_score
 from data_loader import DataLoader
 from data_preprocessor import DataPreprocessor
 from decision_tree_model import DecisionTreeModel
+from logistic_regression_model import LogisticRegressionModel
 
 def main():
 # === 1. NAČTENÍ DAT ===
@@ -32,15 +33,16 @@ def main():
     X_test_final = preprocessor.transform(X_test)
 
 # === 5. TRÉNOVÁNÍ MODELU ===
-    # Vytvoření instance modelu rozhodovacího stromu
-    model = DecisionTreeModel()
+    # Vytvoření seznamu modelů strojového učení
+    models = [DecisionTreeModel(), LogisticRegressionModel()]
 
-    # Trénování modelu na předzpracovaných datech
-    model.train(X_train_final, y_train)
-
-# === 6. PREDIKCE VÝSLEDKŮ STUDIA ===
-    # Predikce výsledků na testovacích datech
-    predictions = model.predict(X_test_final)
+    # Postupné trénování a vyhodnocení jednotlivých modelů
+    for model in models:
+        print(f"\nModel: {model.__class__.__name__}")
+        model.train(X_train_final, y_train)
+        predictions = model.predict(X_test_final)
+        accuracy = accuracy_score(y_test, predictions)
+        print(f"Úspěšnost modelu: {accuracy:.2%}")
     
 # === 7. KONTROLNÍ VÝPISY ===
 
@@ -86,17 +88,17 @@ def main():
     print("Finální trénovací data:", X_train_final.shape)
     print("Finální testovací data:", X_test_final.shape)
 
-    # Výpis prvních deseti předpovězených výsledků
-    print("Predikce:", predictions[:10])
+    # # Výpis prvních deseti předpovězených výsledků
+    # print("Predikce:", predictions[:10])
 
-    # Výpis prvních deseti skutečných výsledků
-    print("Skutečnost:", y_test.iloc[:10].to_numpy())
+    # # Výpis prvních deseti skutečných výsledků
+    # print("Skutečnost:", y_test.iloc[:10].to_numpy())
 
-    # Výpočet celkové úspěšnosti modelu
-    accuracy = accuracy_score(y_test, predictions)
+    # # Výpočet celkové úspěšnosti modelu
+    # accuracy = accuracy_score(y_test, predictions)
 
-    # Výpis úspěšnosti v procentech
-    print(f"Úspěšnost modelu: {accuracy:.2%}")
+    # # Výpis úspěšnosti v procentech
+    # print(f"Úspěšnost modelu: {accuracy:.2%}")
 
 
 # Spuštění hlavní funkce při přímém spuštění souboru

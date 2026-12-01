@@ -7,8 +7,8 @@ from base_model import BaseModel
 # Třída modelu rozhodovacího stromu
 class DecisionTreeModel(BaseModel):
 
- # === 1. INICIALIZACE OBJEKTU ===
-
+# === 1. INICIALIZACE OBJEKTU ===
+    # Konstruktor - vytvoření modelu rozhoovacího stromu
     def __init__(self):
         self._model = DecisionTreeClassifier(random_state=42)    
 
@@ -17,6 +17,7 @@ class DecisionTreeModel(BaseModel):
     def train(self, X_train, y_train):
         self._model.fit(X_train, y_train)
 
- # === 3. PREDIKCE VÝSLEDKŮ ===
+# === 3. PREDIKCE VÝSLEDKŮ ===
+    # Predikce výsledků studia pomocí naučeného modelu
     def predict(self, X):
         return self._model.predict(X)
