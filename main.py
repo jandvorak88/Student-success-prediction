@@ -1,12 +1,12 @@
 # Import externích knihoven
-import pandas as pd
-from sklearn.metrics import accuracy_score
+#Import pandas as pd
 
 # Import vlastních tříd
 from data_loader import DataLoader
 from data_preprocessor import DataPreprocessor
 from decision_tree_model import DecisionTreeModel
 from logistic_regression_model import LogisticRegressionModel
+from model_evaluator import ModelEvaluator
 
 def main():
 # === 1. NAČTENÍ DAT ===
@@ -36,15 +36,35 @@ def main():
     # Vytvoření seznamu modelů strojového učení
     models = [DecisionTreeModel(), LogisticRegressionModel()]
 
+    # Vytvoření objektu pro vyhodnocování modelů
+    evaluator = ModelEvaluator()
+
     # Postupné trénování a vyhodnocení jednotlivých modelů
     for model in models:
         print(f"\nModel: {model.__class__.__name__}")
+
+        # Trénování modelu a predikce výsledků
         model.train(X_train_final, y_train)
         predictions = model.predict(X_test_final)
-        accuracy = accuracy_score(y_test, predictions)
-        print(f"Úspěšnost modelu: {accuracy:.2%}")
+
+        # Výpočet hodnoticích metrik
+        accuracy = evaluator.calculate_accuracy(y_test, predictions)
+        precision = evaluator.calculate_precision(y_test, predictions)
+        recall = evaluator.calculate_recall(y_test, predictions)
+        f1 = evaluator.calculate_f1(y_test, predictions)
+        matrix = evaluator.calculate_confusion_matrix(y_test, predictions)
+
+        # Výpis hodnoticích metrik
+        print(f"Accuracy: {accuracy:.2%}")
+        print(f"Precision: {precision:.2%}")
+        print(f"Recall: {recall:.2%}")
+        print(f"F1-score: {f1:.2%}")
+
+        # Výpis matice záměn
+        print("\nMatice záměn:")
+        print(matrix)
     
-# === 7. KONTROLNÍ VÝPISY ===
+# === 6. KONTROLNÍ VÝPISY ===
 
     #print("Počet studentů:", len(studenti))
     #print("Počet sloupců:", len(studenti.columns))
@@ -85,8 +105,8 @@ def main():
     # for i, column in enumerate(preprocessor.categorical_columns, start=1):
     #     print(f"{i}.{column}")
 
-    print("Finální trénovací data:", X_train_final.shape)
-    print("Finální testovací data:", X_test_final.shape)
+    # print("Finální trénovací data:", X_train_final.shape)
+    # print("Finální testovací data:", X_test_final.shape)
 
     # # Výpis prvních deseti předpovězených výsledků
     # print("Predikce:", predictions[:10])
