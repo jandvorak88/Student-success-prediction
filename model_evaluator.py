@@ -18,20 +18,32 @@ class ModelEvaluator:
 
     # Výpočet průměrné přesnosti predikcí jednotlivých tříd
     def calculate_precision(self, y_true, y_pred):
-        return precision_score(y_true, y_pred, average="macro")
+        return precision_score(
+            y_true, y_pred, 
+            average="macro", 
+            zero_division=0
+        )
 
 # === 3. VÝPOČET RECALL ===
 
     # Výpočet průměrné úspěšnosti odhalení
     # skutečných případů jednotlivých tříd
     def calculate_recall(self, y_true, y_pred):
-        return recall_score(y_true, y_pred, average="macro")
+        return recall_score(
+            y_true, y_pred, 
+            average="macro",
+            zero_division=0,
+        )
 
 # === 4. VÝPOČET F1-SCORE ===
 
     # Výpočet průměrného F1-score jednotlivých tříd
     def calculate_f1(self, y_true, y_pred):
-        return f1_score(y_true, y_pred, average="macro")
+        return f1_score(
+            y_true, y_pred, 
+            average="macro",
+            zero_division=0
+            )
 
 # === 5. MATICE ZÁMĚN ===
 

@@ -8,6 +8,7 @@ from decision_tree_model import DecisionTreeModel
 from logistic_regression_model import LogisticRegressionModel
 from model_evaluator import ModelEvaluator
 from result_visualizer import ResultVisualizer
+from baseline_model import BaselineModel
 
 def main():
 # === 1. NAČTENÍ DAT ===
@@ -35,7 +36,11 @@ def main():
 
 # === 5. TRÉNOVÁNÍ MODELU ===
     # Vytvoření seznamu modelů strojového učení
-    models = [DecisionTreeModel(), LogisticRegressionModel()]
+    models = [
+        DecisionTreeModel(), 
+        LogisticRegressionModel(),
+        BaselineModel()
+    ]
 
     # Vytvoření objektu pro vyhodnocování modelů
     evaluator = ModelEvaluator()
@@ -82,7 +87,7 @@ def main():
         visualizer.plot_confusion_matrix(
             matrix, model.__class__.__name__
         )
-        
+
     visualizer.plot_metrics_comparison(results)
     visualizer.show()
 
