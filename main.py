@@ -7,6 +7,7 @@ from data_preprocessor import DataPreprocessor
 from decision_tree_model import DecisionTreeModel
 from logistic_regression_model import LogisticRegressionModel
 from model_evaluator import ModelEvaluator
+from result_visualizer import ResultVisualizer
 
 def main():
 # === 1. NAČTENÍ DAT ===
@@ -38,6 +39,11 @@ def main():
 
     # Vytvoření objektu pro vyhodnocování modelů
     evaluator = ModelEvaluator()
+    visualizer = ResultVisualizer()
+
+    # Slovník pro uložení výsledků jednotlivých modelů
+    results = {}
+
 
     # Postupné trénování a vyhodnocení jednotlivých modelů
     for model in models:
@@ -54,6 +60,14 @@ def main():
         f1 = evaluator.calculate_f1(y_test, predictions)
         matrix = evaluator.calculate_confusion_matrix(y_test, predictions)
 
+        # Uložení hodnoticích metrik do slovníku
+        results[model.__class__.__name__] = {
+            "Accuracy": accuracy,
+            "Precision": precision,
+            "Recall": recall,
+            "F1-score": f1
+        }
+
         # Výpis hodnoticích metrik
         print(f"Accuracy: {accuracy:.2%}")
         print(f"Precision: {precision:.2%}")
@@ -63,7 +77,15 @@ def main():
         # Výpis matice záměn
         print("\nMatice záměn:")
         print(matrix)
-    
+
+        # Grafické zobrazení matice záměn
+        visualizer.plot_confusion_matrix(
+            matrix, model.__class__.__name__
+        )
+        
+    visualizer.plot_metrics_comparison(results)
+    visualizer.show()
+
 # === 6. KONTROLNÍ VÝPISY ===
 
     #print("Počet studentů:", len(studenti))
