@@ -9,13 +9,24 @@ from logistic_regression_model import LogisticRegressionModel
 from model_evaluator import ModelEvaluator
 from result_visualizer import ResultVisualizer
 from baseline_model import BaselineModel
+from data_analyzer import DataAnalyzer
 
 def main():
 # === 1. NAČTENÍ DAT ===
     loader = DataLoader("data/data.csv")
     studenti = loader.load_data()
 
-# === 2. PŘÍPRAVA DAT ===
+# === 2. PRŮZKUMOVÁ ANALÝZA DAT ===
+    analyzer = DataAnalyzer(studenti)
+    analyzer.summarize()
+    analyzer.descriptive_statistics()
+    analyzer.plot_target_distribution()
+    analyzer.plot_numerical_distributions()
+    analyzer.plot_correlation_matrix()
+    analyzer.plot_outliers()
+    analyzer.plot_target_comparison()
+    
+# === 3. PŘÍPRAVA DAT ===
     # Vytvoření objektu pro předzpracování dat
     preprocessor = DataPreprocessor("Target")
 
@@ -25,16 +36,16 @@ def main():
     # Rozdělení dat na trénovací a testovací množinu
     X_train, X_test, y_train, y_test = preprocessor.split_train_test(X, y)
 
-# === 3. PŘÍPRAVA NÁSTROJŮ PRO PŘEDZPRACOVÁNÍ ===
+# === 4. PŘÍPRAVA NÁSTROJŮ PRO PŘEDZPRACOVÁNÍ ===
     # Naučení encoderu a scaleru na trénovacích datech
     preprocessor.fit(X_train)
 
-# === 4. TRANSFORMACE VSTUPNÍCH DAT ===
+# === 5. TRANSFORMACE VSTUPNÍCH DAT ===
     # Předzpracování dat podle naučených parametrů
     X_train_final = preprocessor.transform(X_train)
     X_test_final = preprocessor.transform(X_test)
 
-# === 5. TRÉNOVÁNÍ MODELU ===
+# === 6. TRÉNOVÁNÍ MODELU ===
     # Vytvoření seznamu modelů strojového učení
     models = [
         DecisionTreeModel(), 
@@ -91,7 +102,7 @@ def main():
     visualizer.plot_metrics_comparison(results)
     visualizer.show()
 
-# === 6. KONTROLNÍ VÝPISY ===
+# === 7. KONTROLNÍ VÝPISY ===
 
     #print("Počet studentů:", len(studenti))
     #print("Počet sloupců:", len(studenti.columns))
