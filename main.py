@@ -10,6 +10,8 @@ from model_evaluator import ModelEvaluator
 from result_visualizer import ResultVisualizer
 from baseline_model import BaselineModel
 from data_analyzer import DataAnalyzer
+from model_validator import ModelValidator
+
 
 def main():
 # === 1. NAČTENÍ DAT ===
@@ -35,6 +37,52 @@ def main():
 
     # Rozdělení dat na trénovací a testovací množinu
     X_train, X_test, y_train, y_test = preprocessor.split_train_test(X, y)
+
+    # Křížová validace
+    validator = ModelValidator()
+
+    model_classes = [
+        DecisionTreeModel,
+        LogisticRegressionModel,
+        BaselineModel
+    ]
+
+    for model_class in model_classes:
+        score = validator.cross_validate(
+            model_class, X_train, y_train)
+
+        print(f"{model_class.__name__} - CV F1-score: {score:.2%}")
+
+    # Ladění hyperparametrů rozhodovacího stromu
+    print("\n=== LADĚNÍ ROZHODOVACÍHO STROMU ===")
+
+    depths = [3, 5, 10, 15, 20]
+    leaf_sizes = [1, 5, 10]
+
+    best_score = -1
+    best_params = {}
+
+    for depth in depths:
+        for leaf_size in leaf_sizes:
+            score = validator.cross_validate(
+                DecisionTreeModel,
+                X_train,
+                y_train,
+                max_depth=depth,
+                min_samples_leaf=leaf_size
+            )
+
+            print(f"Depth: {depth}, Leaf: {leaf_size}, F1: {score:.2%}")
+
+            if score > best_score:
+                best_score = score
+                best_params = {
+                    "max_depth": depth,
+                    "min_samples_leaf": leaf_size
+                }
+
+    print("\nNejlepší hyperparametry:", best_params)
+    print(f"Nejlepší CV F1-score: {best_score:.2%}")
 
 # === 4. PŘÍPRAVA NÁSTROJŮ PRO PŘEDZPRACOVÁNÍ ===
     # Naučení encoderu a scaleru na trénovacích datech

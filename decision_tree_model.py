@@ -8,9 +8,13 @@ from base_model import BaseModel
 class DecisionTreeModel(BaseModel):
 
 # === 1. INICIALIZACE OBJEKTU ===
-    # Konstruktor - vytvoření modelu rozhoovacího stromu
-    def __init__(self):
-        self._model = DecisionTreeClassifier(random_state=42)    
+    # Konstruktor - vytvoření modelu rozhodovacího stromu
+    def __init__(self, max_depth=None, min_samples_leaf=1):
+        self._model = DecisionTreeClassifier(
+            random_state=42,
+            max_depth=max_depth,
+            min_samples_leaf=min_samples_leaf
+        )    
 
 # === 2. TRÉNOVÁNÍ MODELU ===
     # Naučení rozhodovacího stromu na trénovacích datech
