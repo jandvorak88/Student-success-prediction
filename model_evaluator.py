@@ -4,6 +4,7 @@ from sklearn.metrics import precision_score
 from sklearn.metrics import recall_score
 from sklearn.metrics import f1_score
 from sklearn.metrics import confusion_matrix
+from sklearn.metrics import roc_auc_score
 
 # Třída pro vyhodnocování modelů strojového učení
 class ModelEvaluator:
@@ -51,3 +52,15 @@ class ModelEvaluator:
     def calculate_confusion_matrix(self, y_true, y_pred):
         return confusion_matrix(y_true, y_pred, 
             labels=["Dropout", "Enrolled", "Graduate"])
+
+# === 6. VÝPOČET AUC ===
+
+    # Výpočet AUC pro vícetřídovou klasifikaci
+    def calculate_auc(self, y_true, y_proba, classes):
+        return roc_auc_score(
+            y_true,
+            y_proba,
+            multi_class="ovr",
+            average="macro",
+            labels=classes
+        )

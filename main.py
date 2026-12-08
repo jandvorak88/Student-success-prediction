@@ -144,19 +144,25 @@ def main():
         model.train(X_train_final, y_train)
         predictions = model.predict(X_test_final)
 
+        # Predikce pravděpodobností a získání pořadí tříd
+        probabilities = model.predict_proba(X_test_final)
+        classes = model.get_classes()
+
         # Výpočet hodnoticích metrik
         accuracy = evaluator.calculate_accuracy(y_test, predictions)
         precision = evaluator.calculate_precision(y_test, predictions)
         recall = evaluator.calculate_recall(y_test, predictions)
         f1 = evaluator.calculate_f1(y_test, predictions)
         matrix = evaluator.calculate_confusion_matrix(y_test, predictions)
+        auc = evaluator.calculate_auc(y_test, probabilities, classes)
 
         # Uložení hodnoticích metrik do slovníku
         results[model_name] = {
             "Accuracy": accuracy,
             "Precision": precision,
             "Recall": recall,
-            "F1-score": f1
+            "F1-score": f1,
+            "AUC": auc
         }
 
         # Výpis hodnoticích metrik
@@ -164,6 +170,7 @@ def main():
         print(f"Precision: {precision:.2%}")
         print(f"Recall: {recall:.2%}")
         print(f"F1-score: {f1:.2%}")
+        print(f"AUC: {auc:.2%}")
 
         # Výpis matice záměn
         print("\nMatice záměn:")
@@ -172,6 +179,13 @@ def main():
         # Grafické zobrazení matice záměn
         visualizer.plot_confusion_matrix(
             matrix, model_name
+        )
+        # Grafické zobrazení ROC křivek
+        visualizer.plot_roc_curves(
+            y_test,
+            probabilities,
+            classes,
+            model_name
         )
 
     visualizer.plot_metrics_comparison(results)

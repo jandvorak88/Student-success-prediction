@@ -2,6 +2,7 @@
 import matplotlib.pyplot as plt
 from sklearn.metrics import ConfusionMatrixDisplay
 import pandas as pd
+from sklearn.metrics import roc_curve, auc
 
 # Třída pro grafické zobrazení výsledků modelů
 class ResultVisualizer:
@@ -36,3 +37,29 @@ class ResultVisualizer:
 # === 3. ZOBRAZENÍ VŠECH GRAFŮ ===
     def show(self):
         plt.show()
+
+# === 4. VYKRESLENÍ ROC KŘIVEK ===
+
+    def plot_roc_curves(self, y_true, y_proba, classes, model_name):
+        plt.figure(figsize=(8, 6))
+
+        # Vykreslení ROC křivky pro každou cílovou třídu
+        for i, class_name in enumerate(classes):
+            y_binary = (y_true == class_name)
+
+            fpr, tpr, _ = roc_curve(y_binary, y_proba[:, i])
+            roc_auc = auc(fpr, tpr)
+
+            plt.plot(fpr, tpr,
+                     label=f"{class_name} (AUC = {roc_auc:.2f})")
+
+        # Referenční čára náhodného klasifikátoru
+        plt.plot([0, 1], [0, 1], "k--", label="Náhodný klasifikátor")
+
+        # Nastavení vzhledu grafu
+        plt.xlabel("False Positive Rate")
+        plt.ylabel("True Positive Rate")
+        plt.title(f"ROC křivky - {model_name}")
+        plt.legend(loc="lower right")
+        plt.grid(alpha=0.3)
+        plt.tight_layout()

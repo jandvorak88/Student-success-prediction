@@ -13,3 +13,13 @@ class BaseModel(ABC):
      @abstractmethod
      def predict(self, X):
           pass
+
+     # Získání pořadí cílových tříd
+     @abstractmethod
+     def get_classes(self):
+        pass
+
+     # Predikce pravděpodobností jednotlivých tříd
+     @abstractmethod
+     def predict_proba(self, X):
+          pass

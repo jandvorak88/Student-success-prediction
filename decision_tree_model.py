@@ -25,3 +25,11 @@ class DecisionTreeModel(BaseModel):
     # Predikce výsledků studia pomocí naučeného modelu
     def predict(self, X):
         return self._model.predict(X)
+
+    # Predikce pravděpodobností jednotlivých tříd
+    def predict_proba(self, X):
+        return self._model.predict_proba(X)
+
+    # Získání pořadí cílových tříd
+    def get_classes(self):
+        return self._model.classes_
