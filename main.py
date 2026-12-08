@@ -84,6 +84,31 @@ def main():
     print("\nNejlepší hyperparametry:", best_params)
     print(f"Nejlepší CV F1-score: {best_score:.2%}")
 
+    # Ladění hyperparametrů logistické regrese
+    print("\n=== LADĚNÍ LOGISTICKÉ REGRESE ===")
+
+    c_values = [0.01, 0.1, 1.0, 10.0, 100.0]
+
+    best_logistic_score = -1
+    best_logistic_params = {}
+
+    for c in c_values:
+        score = validator.cross_validate(
+            LogisticRegressionModel,
+            X_train,
+            y_train,
+            C=c
+        )
+
+        print(f"C: {c}, F1-score: {score:.2%}")
+
+        if score > best_logistic_score:
+            best_logistic_score = score
+            best_logistic_params = {"C": c}
+
+    print("\nNejlepší hyperparametry:", best_logistic_params)
+    print(f"Nejlepší CV F1-score: {best_logistic_score:.2%}")
+
 # === 4. PŘÍPRAVA NÁSTROJŮ PRO PŘEDZPRACOVÁNÍ ===
     # Naučení encoderu a scaleru na trénovacích datech
     preprocessor.fit(X_train)
@@ -96,9 +121,11 @@ def main():
 # === 6. TRÉNOVÁNÍ MODELU ===
     # Vytvoření seznamu modelů strojového učení
     models = [
-        DecisionTreeModel(), 
-        LogisticRegressionModel(),
-        BaselineModel()
+        ("Decision Tree", DecisionTreeModel()),
+        ("Decision Tree - tuned", DecisionTreeModel(**best_params)),
+        ("Logistic Regression", LogisticRegressionModel()),
+        ("Logistic Regression - tuned", LogisticRegressionModel(**best_logistic_params)),
+        ("Baseline", BaselineModel())
     ]
 
     # Vytvoření objektu pro vyhodnocování modelů
@@ -110,8 +137,8 @@ def main():
 
 
     # Postupné trénování a vyhodnocení jednotlivých modelů
-    for model in models:
-        print(f"\nModel: {model.__class__.__name__}")
+    for model_name, model in models:
+        print(f"\nModel: {model_name}")
 
         # Trénování modelu a predikce výsledků
         model.train(X_train_final, y_train)
@@ -125,7 +152,7 @@ def main():
         matrix = evaluator.calculate_confusion_matrix(y_test, predictions)
 
         # Uložení hodnoticích metrik do slovníku
-        results[model.__class__.__name__] = {
+        results[model_name] = {
             "Accuracy": accuracy,
             "Precision": precision,
             "Recall": recall,
@@ -144,7 +171,7 @@ def main():
 
         # Grafické zobrazení matice záměn
         visualizer.plot_confusion_matrix(
-            matrix, model.__class__.__name__
+            matrix, model_name
         )
 
     visualizer.plot_metrics_comparison(results)

@@ -9,8 +9,11 @@ class LogisticRegressionModel(BaseModel):
 
 # === 1. INICIALIZACE OBJEKTU ===
     # Konstruktor - vytvoření modelu logistické regrese
-    def __init__(self):
-        self._model = LogisticRegression(max_iter=1000)
+    def __init__(self, C=1.0, max_iter=1000):
+        self._model = LogisticRegression(
+            C=C,
+            max_iter=max_iter
+        )
 
 # === 2. TRÉNOVÁNÍ MODELU ===
     # Naučení logistické regrese na trénovacích datech
