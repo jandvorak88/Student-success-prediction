@@ -189,9 +189,32 @@ def main():
         )
 
     visualizer.plot_metrics_comparison(results)
+# === 7. KŘIVKY UČENÍ ===
+
+    learning_models = [
+        ("Decision Tree - tuned", DecisionTreeModel, best_params),
+        ("Logistic Regression - tuned", LogisticRegressionModel,
+         best_logistic_params)
+    ]
+
+    for model_name, model_class, params in learning_models:
+
+        # Výpočet křivek učení
+        sizes, train_scores, val_scores = validator.calculate_learning_curve(
+            model_class, X_train, y_train, **params
+        )
+
+        # Grafické zobrazení křivek učení
+        visualizer.plot_learning_curve(
+            sizes, train_scores, val_scores, model_name
+        )
+
+# === 8. ZOBRAZENÍ VŠECH GRAFŮ ===
     visualizer.show()
 
-# === 7. KONTROLNÍ VÝPISY ===
+
+
+# === 9. KONTROLNÍ VÝPISY ===
 
     #print("Počet studentů:", len(studenti))
     #print("Počet sloupců:", len(studenti.columns))

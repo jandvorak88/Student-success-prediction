@@ -63,3 +63,29 @@ class ResultVisualizer:
         plt.legend(loc="lower right")
         plt.grid(alpha=0.3)
         plt.tight_layout()
+
+ # === 5. VYKRESLENÍ KŘIVEK UČENÍ ===
+
+    def plot_learning_curve(self, train_sizes, train_scores,
+                            val_scores, model_name):
+
+        plt.figure(figsize=(8, 6))
+
+        # Převod podílů trénovacích dat na procenta
+        sizes = [size * 100 for size in train_sizes]
+
+        # Vykreslení trénovací a validační křivky
+        plt.plot(sizes, train_scores, marker="o",
+                 label="Trénování")
+
+        plt.plot(sizes, val_scores, marker="o",
+                 label="Validace")
+
+        # Nastavení vzhledu grafu
+        plt.xlabel("Množství trénovacích dat [%]")
+        plt.ylabel("F1-score")
+        plt.title(f"Křivky učení - {model_name}")
+        plt.ylim(0, 1.05)
+        plt.legend()
+        plt.grid(alpha=0.3)
+        plt.tight_layout()
