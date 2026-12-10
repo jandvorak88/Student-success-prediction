@@ -16,18 +16,19 @@ from model_validator import ModelValidator
 BEST_TREE_PARAMS = {"max_depth": 10, "min_samples_leaf": 10}
 BEST_LOGISTIC_PARAMS = {"C": 1.0}
 
+# === 1. KOMPLETNÍ ANALÝZA ===
 def run_complete_analysis():
-# === 1. NAČTENÍ DAT ===
+
+    # Načtení dat
     loader = DataLoader("data/data.csv")
     studenti = loader.load_data()
 
-# === 2. PRŮZKUMOVÁ ANALÝZA DAT ===
+    # Průzkumová analýza dat
     analyzer = DataAnalyzer(studenti)
 
     run_complete_eda(analyzer, show_plots=False)
     
-# === 3. PŘÍPRAVA DAT ===
-   
+    # Příprava dat
     X_train, X_test, y_train, y_test = prepare_data(studenti)
    
     # Křížová validace
@@ -36,8 +37,7 @@ def run_complete_analysis():
     # Automatické ladění hyperparametrů obou modelů
     best_params, best_logistic_params = tune_models(X_train, y_train)
 
-# === 6. TRÉNOVÁNÍ MODELU ===
-    # Vytvoření seznamu modelů strojového učení
+    # Trénování a vyhodnocení modelů
     models = [
         ("Decision Tree", DecisionTreeModel()),
         ("Decision Tree - tuned", DecisionTreeModel(**best_params)),
@@ -45,7 +45,7 @@ def run_complete_analysis():
         ("Logistic Regression - tuned", LogisticRegressionModel(**best_logistic_params)),
         ("Baseline", BaselineModel())
     ]
- # Trénování a vyhodnocení modelů
+  
     evaluate_models(
         models,
         data=(X_train, X_test, y_train, y_test),
@@ -55,8 +55,8 @@ def run_complete_analysis():
     # Vizualizace pro křivky učení
     visualizer = ResultVisualizer()
     
-# === 7. KŘIVKY UČENÍ ===
 
+    # Křivky učení
     run_learning_curves(
         X_train=X_train,
         y_train=y_train,
@@ -65,11 +65,10 @@ def run_complete_analysis():
         show_plots=False
     )
 
-# === 8. ZOBRAZENÍ VŠECH GRAFŮ ===
+    # Zobrazení všech grafů
     visualizer.show()
 
-# === 10. SAMOSTATNÁ PRŮZKUMOVÁ ANALÝZA DAT ===
-
+# === 2. PRŮZKUMOVÁ ANALÝZA DAT ===
 # Společná funkce pro kompletní průzkumovou analýzu
 def run_complete_eda(analyzer, show_plots=True):
 
@@ -145,7 +144,7 @@ def run_eda():
         else:
             print("Neplatná volba, zkuste to znovu.")
 
-# === 11. PŘÍPRAVA TRÉNOVACÍCH A TESTOVACÍCH DAT ===
+# === 3. PŘÍPRAVA TRÉNOVACÍCH A TESTOVACÍCH DAT ===
 def prepare_data(studenti=None):
 
     # Načtení datasetu, pokud nebyl předán
@@ -162,7 +161,7 @@ def prepare_data(studenti=None):
 
     return X_train, X_test, y_train, y_test
 
-# === 12. TRÉNOVÁNÍ A VYHODNOCENÍ MODELŮ ===
+# === 4. TRÉNOVÁNÍ A VYHODNOCENÍ MODELŮ ===
 def evaluate_models(models, data=None, show_plots=True):
 
     # Příprava dat, pokud nebyla předána
@@ -236,7 +235,7 @@ def evaluate_models(models, data=None, show_plots=True):
     if show_plots:
         visualizer.show()
 
-# === 13. MENU TRÉNOVÁNÍ A VYHODNOCENÍ MODELŮ ===
+# === 5. MENU TRÉNOVÁNÍ A VYHODNOCENÍ MODELŮ ===
 def run_model_evaluation():
 
     # Dříve nalezené optimální hyperparametry
@@ -307,7 +306,7 @@ def run_model_evaluation():
         else:
             print("Neplatná volba, zkuste to znovu.")
 
-# === 14. KŘÍŽOVÁ VALIDACE ===
+# === 6. KŘÍŽOVÁ VALIDACE ===
 def run_cross_validation(X_train=None, y_train=None):
 
     # Příprava dat, pokud nebyla předána
@@ -335,7 +334,7 @@ def run_cross_validation(X_train=None, y_train=None):
 
         print(f"{model_class.__name__} - CV F1-score: {score:.2%}")
 
-# === 15. AUTOMATICKÉ LADĚNÍ HYPERPARAMETRŮ ===
+# === 7. AUTOMATICKÉ LADĚNÍ HYPERPARAMETRŮ ===
 def tune_models(X_train, y_train):
 
     validator = ModelValidator()
@@ -406,7 +405,7 @@ def run_hyperparameter_tuning():
 
     return tune_models(X_train, y_train)
 
-# === 16. RUČNÍ NASTAVENÍ HYPERPARAMETRŮ ===
+# === 8. RUČNÍ NASTAVENÍ HYPERPARAMETRŮ ===
 def run_manual_tuning():
 
     X_train, _, y_train, _ = prepare_data()
@@ -471,7 +470,7 @@ def run_manual_tuning():
         else:
             print("Neplatná volba, zkuste to znovu.")
 
-# === 17. KŘIVKY UČENÍ ===
+# === 9. KŘIVKY UČENÍ ===
 def run_learning_curves(
     X_train=None,
     y_train=None,
@@ -516,7 +515,7 @@ def run_learning_curves(
     if show_plots:
         visualizer.show()
 
-# === 18. PREDIKCE VLASTNÍHO STUDENTA ===
+# === 10. PREDIKCE VLASTNÍHO STUDENTA ===
 def run_student_prediction():
 
     # Příprava trénovacích dat
@@ -623,7 +622,7 @@ def run_student_prediction():
     print("\nPouze demonstrační predikce.")
     print("Ostatní údaje vycházejí ze šablony a předpokladů.")
 
-# === 19. JEDNOTKOVÉ TESTY ===
+# === 11. JEDNOTKOVÉ TESTY ===
 def run_unit_tests():
 
     print("\n=== JEDNOTKOVÉ TESTY ===")
@@ -635,7 +634,7 @@ def run_unit_tests():
     runner = unittest.TextTestRunner(verbosity=2)
     runner.run(suite)
 
-# === 20. HLAVNÍ MENU PROGRAMU ===
+# === 12. HLAVNÍ MENU PROGRAMU ===
 def main():
 
     while True:

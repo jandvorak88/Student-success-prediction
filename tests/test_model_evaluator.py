@@ -76,3 +76,22 @@ class TestModelEvaluator(unittest.TestCase):
         ]
 
         self.assertEqual(matrix.tolist(), expected_matrix)
+
+# === 7. TEST METRIKY AUC ===
+    def test_auc(self):
+
+        y_true = ["Dropout", "Enrolled", "Graduate"]
+
+        probabilities = [
+            [1.0, 0.0, 0.0],
+            [0.0, 1.0, 0.0],
+            [0.0, 0.0, 1.0]
+        ]
+
+        classes = ["Dropout", "Enrolled", "Graduate"]
+
+        auc = self.evaluator.calculate_auc(
+            y_true, probabilities, classes
+        )
+
+        self.assertAlmostEqual(auc, 1.0)
