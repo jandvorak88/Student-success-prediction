@@ -1,5 +1,5 @@
-# Import externích knihoven
-#Import pandas as pd
+# Import standardních knihoven
+import unittest
 
 # Import vlastních tříd
 from data_loader import DataLoader
@@ -12,6 +12,9 @@ from baseline_model import BaselineModel
 from data_analyzer import DataAnalyzer
 from model_validator import ModelValidator
 
+# Výchozí optimalizované hyperparametry modelů
+BEST_TREE_PARAMS = {"max_depth": 10, "min_samples_leaf": 10}
+BEST_LOGISTIC_PARAMS = {"C": 1.0}
 
 def run_complete_analysis():
 # === 1. NAČTENÍ DAT ===
@@ -21,103 +24,17 @@ def run_complete_analysis():
 # === 2. PRŮZKUMOVÁ ANALÝZA DAT ===
     analyzer = DataAnalyzer(studenti)
 
-    analyzer.summarize()
-    analyzer.descriptive_statistics()
-    analyzer.plot_target_distribution()
-    analyzer.plot_numerical_distributions()
-    analyzer.plot_correlation_matrix()
-    analyzer.plot_outliers()
-    analyzer.plot_target_comparison()
+    run_complete_eda(analyzer, show_plots=False)
     
 # === 3. PŘÍPRAVA DAT ===
-    # Vytvoření objektu pro předzpracování dat
-    preprocessor = DataPreprocessor("Target")
-
-    # Oddělení vstupních údajů X a výsledků studia y
-    X, y = preprocessor.split_features_target(studenti)
-
-    # Rozdělení dat na trénovací a testovací množinu
-    X_train, X_test, y_train, y_test = preprocessor.split_train_test(X, y)
-
+   
+    X_train, X_test, y_train, y_test = prepare_data(studenti)
+   
     # Křížová validace
-    validator = ModelValidator()
+    run_cross_validation(X_train, y_train)
 
-    model_classes = [
-        DecisionTreeModel,
-        LogisticRegressionModel,
-        BaselineModel
-    ]
-
-    for model_class in model_classes:
-        score = validator.cross_validate(
-            model_class, X_train, y_train)
-
-        print(f"{model_class.__name__} - CV F1-score: {score:.2%}")
-
-    # Ladění hyperparametrů rozhodovacího stromu
-    print("\n=== LADĚNÍ ROZHODOVACÍHO STROMU ===")
-
-    depths = [3, 5, 10, 15, 20]
-    leaf_sizes = [1, 5, 10]
-
-    best_score = -1
-    best_params = {}
-
-    for depth in depths:
-        for leaf_size in leaf_sizes:
-            score = validator.cross_validate(
-                DecisionTreeModel,
-                X_train,
-                y_train,
-                max_depth=depth,
-                min_samples_leaf=leaf_size
-            )
-
-            print(f"Depth: {depth}, Leaf: {leaf_size}, F1: {score:.2%}")
-
-            if score > best_score:
-                best_score = score
-                best_params = {
-                    "max_depth": depth,
-                    "min_samples_leaf": leaf_size
-                }
-
-    print("\nNejlepší hyperparametry:", best_params)
-    print(f"Nejlepší CV F1-score: {best_score:.2%}")
-
-    # Ladění hyperparametrů logistické regrese
-    print("\n=== LADĚNÍ LOGISTICKÉ REGRESE ===")
-
-    c_values = [0.01, 0.1, 1.0, 10.0, 100.0]
-
-    best_logistic_score = -1
-    best_logistic_params = {}
-
-    for c in c_values:
-        score = validator.cross_validate(
-            LogisticRegressionModel,
-            X_train,
-            y_train,
-            C=c
-        )
-
-        print(f"C: {c}, F1-score: {score:.2%}")
-
-        if score > best_logistic_score:
-            best_logistic_score = score
-            best_logistic_params = {"C": c}
-
-    print("\nNejlepší hyperparametry:", best_logistic_params)
-    print(f"Nejlepší CV F1-score: {best_logistic_score:.2%}")
-
-# === 4. PŘÍPRAVA NÁSTROJŮ PRO PŘEDZPRACOVÁNÍ ===
-    # Naučení encoderu a scaleru na trénovacích datech
-    preprocessor.fit(X_train)
-
-# === 5. TRANSFORMACE VSTUPNÍCH DAT ===
-    # Předzpracování dat podle naučených parametrů
-    X_train_final = preprocessor.transform(X_train)
-    X_test_final = preprocessor.transform(X_test)
+    # Automatické ladění hyperparametrů obou modelů
+    best_params, best_logistic_params = tune_models(X_train, y_train)
 
 # === 6. TRÉNOVÁNÍ MODELU ===
     # Vytvoření seznamu modelů strojového učení
@@ -128,150 +45,47 @@ def run_complete_analysis():
         ("Logistic Regression - tuned", LogisticRegressionModel(**best_logistic_params)),
         ("Baseline", BaselineModel())
     ]
+ # Trénování a vyhodnocení modelů
+    evaluate_models(
+        models,
+        data=(X_train, X_test, y_train, y_test),
+        show_plots=False
+    )
 
-    # Vytvoření objektu pro vyhodnocování modelů
-    evaluator = ModelEvaluator()
+    # Vizualizace pro křivky učení
     visualizer = ResultVisualizer()
-
-    # Slovník pro uložení výsledků jednotlivých modelů
-    results = {}
-
-
-    # Postupné trénování a vyhodnocení jednotlivých modelů
-    for model_name, model in models:
-        print(f"\nModel: {model_name}")
-
-        # Trénování modelu a predikce výsledků
-        model.train(X_train_final, y_train)
-        predictions = model.predict(X_test_final)
-
-        # Predikce pravděpodobností a získání pořadí tříd
-        probabilities = model.predict_proba(X_test_final)
-        classes = model.get_classes()
-
-        # Výpočet hodnoticích metrik
-        accuracy = evaluator.calculate_accuracy(y_test, predictions)
-        precision = evaluator.calculate_precision(y_test, predictions)
-        recall = evaluator.calculate_recall(y_test, predictions)
-        f1 = evaluator.calculate_f1(y_test, predictions)
-        matrix = evaluator.calculate_confusion_matrix(y_test, predictions)
-        auc = evaluator.calculate_auc(y_test, probabilities, classes)
-
-        # Uložení hodnoticích metrik do slovníku
-        results[model_name] = {
-            "Accuracy": accuracy,
-            "Precision": precision,
-            "Recall": recall,
-            "F1-score": f1,
-            "AUC": auc
-        }
-
-        # Výpis hodnoticích metrik
-        print(f"Accuracy: {accuracy:.2%}")
-        print(f"Precision: {precision:.2%}")
-        print(f"Recall: {recall:.2%}")
-        print(f"F1-score: {f1:.2%}")
-        print(f"AUC: {auc:.2%}")
-
-        # Výpis matice záměn
-        print("\nMatice záměn:")
-        print(matrix)
-
-        # Grafické zobrazení matice záměn
-        visualizer.plot_confusion_matrix(
-            matrix, model_name
-        )
-        # Grafické zobrazení ROC křivek
-        visualizer.plot_roc_curves(
-            y_test,
-            probabilities,
-            classes,
-            model_name
-        )
-
-    visualizer.plot_metrics_comparison(results)
+    
 # === 7. KŘIVKY UČENÍ ===
 
-    learning_models = [
-        ("Decision Tree - tuned", DecisionTreeModel, best_params),
-        ("Logistic Regression - tuned", LogisticRegressionModel,
-         best_logistic_params)
-    ]
-
-    for model_name, model_class, params in learning_models:
-
-        # Výpočet křivek učení
-        sizes, train_scores, val_scores = validator.calculate_learning_curve(
-            model_class, X_train, y_train, **params
-        )
-
-        # Grafické zobrazení křivek učení
-        visualizer.plot_learning_curve(
-            sizes, train_scores, val_scores, model_name
-        )
+    run_learning_curves(
+        X_train=X_train,
+        y_train=y_train,
+        best_params=best_params,
+        best_logistic_params=best_logistic_params,
+        show_plots=False
+    )
 
 # === 8. ZOBRAZENÍ VŠECH GRAFŮ ===
     visualizer.show()
 
-
-
-# === 9. KONTROLNÍ VÝPISY ===
-
-    #print("Počet studentů:", len(studenti))
-    #print("Počet sloupců:", len(studenti.columns))
-    #print(studenti.head())
-
-    #print("\nRozložení studentů podle výsledku:")
-    #print(studenti["Target"].value_counts())
-
-    #print("\nPočet chybějících hodnot:")
-    #print(studenti.isnull().sum().sum())
-
-    #print("Trénovací data:", X_train.shape)
-    #print("Testovací data:", X_test.shape)
-
-    #print("\nTrénovací množina:")
-    #print(y_train.value_counts(normalize=True))
-
-    #print("\nTestovací množina:")
-    #print(y_test.value_counts(normalize=True))
-
-    #print("\nRozměry vstupních dat:", X.shape)
-    #print("Rozměry cílové proměnné:", y.shape)
-
-    #print("\nDatové typy vstupních proměnných:")
-    #print(X_train.dtypes.value_counts())
-
-    #print("\nHodnoty rodinného stavu:")
-    #print(X_train["Marital status"].value_counts().sort_index())
-
-    #print("\nOne-Hot Encoding rodinného stavu:")
-    #print(pd.get_dummies(X_train["Marital status"], dtype=int).head())
-
-    # Výpis všech vstupních proměnných s jejich pořadím
-    # for i, column in enumerate(X_train.columns, start=1):
-    #     print(f"{i}. {column}")
-
-    # Výpis kategoriálních proměnných určených pro One-Hot Encoding
-    # for i, column in enumerate(preprocessor.categorical_columns, start=1):
-    #     print(f"{i}.{column}")
-
-    # print("Finální trénovací data:", X_train_final.shape)
-    # print("Finální testovací data:", X_test_final.shape)
-
-    # # Výpis prvních deseti předpovězených výsledků
-    # print("Predikce:", predictions[:10])
-
-    # # Výpis prvních deseti skutečných výsledků
-    # print("Skutečnost:", y_test.iloc[:10].to_numpy())
-
-    # # Výpočet celkové úspěšnosti modelu
-    # accuracy = accuracy_score(y_test, predictions)
-
-    # # Výpis úspěšnosti v procentech
-    # print(f"Úspěšnost modelu: {accuracy:.2%}")
-
 # === 10. SAMOSTATNÁ PRŮZKUMOVÁ ANALÝZA DAT ===
+
+# Společná funkce pro kompletní průzkumovou analýzu
+def run_complete_eda(analyzer, show_plots=True):
+
+    analyzer.summarize()
+    analyzer.descriptive_statistics()
+    analyzer.plot_target_distribution()
+    analyzer.plot_numerical_distributions()
+    analyzer.plot_correlation_matrix()
+    analyzer.plot_outliers()
+    analyzer.plot_target_comparison()
+
+    if show_plots:
+        visualizer = ResultVisualizer()
+        visualizer.show()
+
+# Podmenu průzkumové analýzy dat
 def run_eda():
     # Kód průzkumové analýzy
 
@@ -323,14 +137,7 @@ def run_eda():
             visualizer.show()
 
         elif choice == "8":
-            analyzer.summarize()
-            analyzer.descriptive_statistics()
-            analyzer.plot_target_distribution()
-            analyzer.plot_numerical_distributions()
-            analyzer.plot_correlation_matrix()
-            analyzer.plot_outliers()
-            analyzer.plot_target_comparison()
-            visualizer.show()
+            run_complete_eda(analyzer)
 
         elif choice == "0":
             break
@@ -339,11 +146,12 @@ def run_eda():
             print("Neplatná volba, zkuste to znovu.")
 
 # === 11. PŘÍPRAVA TRÉNOVACÍCH A TESTOVACÍCH DAT ===
-def prepare_data():
+def prepare_data(studenti=None):
 
-    # Načtení datasetu
-    loader = DataLoader("data/data.csv")
-    studenti = loader.load_data()
+    # Načtení datasetu, pokud nebyl předán
+    if studenti is None:
+        loader = DataLoader("data/data.csv")
+        studenti = loader.load_data()
 
     # Rozdělení vstupních atributů a cílové proměnné
     preprocessor = DataPreprocessor("Target")
@@ -355,10 +163,13 @@ def prepare_data():
     return X_train, X_test, y_train, y_test
 
 # === 12. TRÉNOVÁNÍ A VYHODNOCENÍ MODELŮ ===
-def evaluate_models(models):
+def evaluate_models(models, data=None, show_plots=True):
 
-    # Načtení a rozdělení dat
-    X_train, X_test, y_train, y_test = prepare_data()
+    # Příprava dat, pokud nebyla předána
+    if data is None:
+        data = prepare_data()
+
+    X_train, X_test, y_train, y_test = data
 
     # Předzpracování dat
     preprocessor = DataPreprocessor("Target")
@@ -422,10 +233,15 @@ def evaluate_models(models):
     visualizer.plot_metrics_comparison(results)
 
     # Zobrazení grafů
-    visualizer.show()
+    if show_plots:
+        visualizer.show()
 
 # === 13. MENU TRÉNOVÁNÍ A VYHODNOCENÍ MODELŮ ===
 def run_model_evaluation():
+
+    # Dříve nalezené optimální hyperparametry
+    best_params = BEST_TREE_PARAMS
+    best_logistic_params = BEST_LOGISTIC_PARAMS
 
     while True:
         print("\n=== TRÉNOVÁNÍ A VYHODNOCENÍ MODELŮ ===")
@@ -433,6 +249,9 @@ def run_model_evaluation():
         print("2. Logistická regrese")
         print("3. Baseline model")
         print("4. Porovnání všech modelů")
+        print("5. Optimalizovaný rozhodovací strom")
+        print("6. Optimalizovaná logistická regrese")
+        print("7. Porovnání všech pěti modelů")
         print("0. Návrat do hlavního menu")
 
         choice = input("Zadejte svou volbu: ")
@@ -459,6 +278,29 @@ def run_model_evaluation():
                 ("Baseline", BaselineModel())
             ])
 
+        elif choice == "5":
+            evaluate_models([
+                ("Decision Tree - tuned",
+                 DecisionTreeModel(**best_params))
+            ])
+
+        elif choice == "6":
+            evaluate_models([
+                ("Logistic Regression - tuned",
+                 LogisticRegressionModel(**best_logistic_params))
+            ])
+
+        elif choice == "7":
+            evaluate_models([
+                ("Decision Tree", DecisionTreeModel()),
+                ("Decision Tree - tuned",
+                 DecisionTreeModel(**best_params)),
+                ("Logistic Regression", LogisticRegressionModel()),
+                ("Logistic Regression - tuned",
+                 LogisticRegressionModel(**best_logistic_params)),
+                ("Baseline", BaselineModel())
+            ])
+
         elif choice == "0":
             break
 
@@ -466,10 +308,11 @@ def run_model_evaluation():
             print("Neplatná volba, zkuste to znovu.")
 
 # === 14. KŘÍŽOVÁ VALIDACE ===
-def run_cross_validation():
+def run_cross_validation(X_train=None, y_train=None):
 
-    # Příprava dat
-    X_train, X_test, y_train, y_test = prepare_data()
+    # Příprava dat, pokud nebyla předána
+    if X_train is None or y_train is None:
+        X_train, _, y_train, _ = prepare_data()
 
     # Inicializace validátoru
     validator = ModelValidator()
@@ -629,22 +472,34 @@ def run_manual_tuning():
             print("Neplatná volba, zkuste to znovu.")
 
 # === 17. KŘIVKY UČENÍ ===
-def run_learning_curves():
+def run_learning_curves(
+    X_train=None,
+    y_train=None,
+    best_params=None,
+    best_logistic_params=None,
+    show_plots=True
+):
 
-    X_train, _, y_train, _ = prepare_data()
+    # Příprava dat, pokud nebyla předána
+    if X_train is None or y_train is None:
+        X_train, _, y_train, _ = prepare_data()
 
     validator = ModelValidator()
     visualizer = ResultVisualizer()
 
-    # Nejlepší dosud nalezené hyperparametry
+    # Výchozí optimalizované hyperparametry
+    if best_params is None:
+        best_params = BEST_TREE_PARAMS
+
+    if best_logistic_params is None:
+        best_logistic_params = BEST_LOGISTIC_PARAMS
+
     learning_models = [
-        ("Decision Tree", DecisionTreeModel,
-         {"max_depth": 10, "min_samples_leaf": 10}),
-
-        ("Logistic Regression", LogisticRegressionModel,
-         {"C": 1.0})
+        ("Decision Tree - tuned", DecisionTreeModel, best_params),
+        ("Logistic Regression - tuned", LogisticRegressionModel,
+         best_logistic_params)
     ]
-
+    
     # Výpočet křivek učení
     for model_name, model_class, params in learning_models:
 
@@ -658,7 +513,8 @@ def run_learning_curves():
             sizes, train_scores, val_scores, model_name
         )
 
-    visualizer.show()
+    if show_plots:
+        visualizer.show()
 
 # === 18. PREDIKCE VLASTNÍHO STUDENTA ===
 def run_student_prediction():
@@ -673,7 +529,7 @@ def run_student_prediction():
     X_train_final = preprocessor.transform(X_train)
 
     # Trénování nejlepšího modelu
-    model = LogisticRegressionModel(C=1.0)
+    model = LogisticRegressionModel(**BEST_LOGISTIC_PARAMS)
     model.train(X_train_final, y_train)
 
     # Vytvoření výchozího studenta
@@ -767,7 +623,19 @@ def run_student_prediction():
     print("\nPouze demonstrační predikce.")
     print("Ostatní údaje vycházejí ze šablony a předpokladů.")
 
-# === 19. HLAVNÍ MENU PROGRAMU ===
+# === 19. JEDNOTKOVÉ TESTY ===
+def run_unit_tests():
+
+    print("\n=== JEDNOTKOVÉ TESTY ===")
+
+    # Vyhledání všech jednotkových testů
+    suite = unittest.defaultTestLoader.discover("tests")
+
+    # Spuštění testů a výpis výsledků
+    runner = unittest.TextTestRunner(verbosity=2)
+    runner.run(suite)
+
+# === 20. HLAVNÍ MENU PROGRAMU ===
 def main():
 
     while True:
@@ -780,6 +648,7 @@ def main():
         print("6. Křivky učení")
         print("7. Spustit kompletní analýzu")
         print("8. Predikce vlastního studenta")
+        print("9. Spustit jednotkové testy")
         print("0. Ukončit program")
 
         choice = input("Zadejte svou volbu: ")
@@ -808,8 +677,11 @@ def main():
         elif choice == "8":
             run_student_prediction()
 
+        elif choice == "9":
+            run_unit_tests()
+
         elif choice == "0":
-            print("Program ukončen.")
+            print("\n*** Program ukončen ***")
             break
 
         else:

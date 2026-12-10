@@ -63,3 +63,53 @@ class TestModels(unittest.TestCase):
             # Kontrola platnosti predikcí
             for prediction in predictions:
                 self.assertIn(prediction, self.y_train)
+
+# === 4. TEST PREDIKOVANÝCH PRAVDĚPODOBNOSTÍ ==
+    def test_predict_proba(self):
+
+        models = [
+            DecisionTreeModel(),
+            LogisticRegressionModel(),
+            BaselineModel()                    
+        ]
+
+        for model in models:
+
+            model.train(self.X_train, self.y_train)
+
+            probabilities = model.predict_proba(self.X_test)
+
+            # Kontrola rozměrů výsledku
+            self.assertEqual(
+                probabilities.shape, (len(self.X_test), 3)
+            )
+
+            # Kontrola platnosti pravděpodobností
+            for row in probabilities:
+
+                for probability in row:
+                    self.assertTrue(0 <= probability <= 1)
+
+                # Součet pravděpodobností musí být 1
+                self.assertAlmostEqual(sum(row), 1.0)
+
+# === 5. TEST CÍLOVÝCH TŘÍD ===
+    def test_get_classes(self):
+
+        models = [
+            DecisionTreeModel(),
+            LogisticRegressionModel(),
+            BaselineModel()
+        ]
+
+        for model in models:
+
+            model.train(self.X_train, self.y_train)
+
+            classes = model.get_classes()
+
+            # Kontrola cílových tříd
+            self.assertEqual(
+                list(classes),
+                ["Dropout", "Enrolled", "Graduate"]
+            )
